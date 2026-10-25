@@ -224,6 +224,15 @@ export default class UI {
         }
     }
 
+    async postGuestLogin() {
+        await authService.signInAsGuest();
+
+        if (authService.isAuthenticated()) {
+            this.hideLoginScreen();
+            this.renderMainMenu();
+        }
+    }
+
     async postRegister() {
         await authService.signUp(document.getElementById('register-email').value, document.getElementById('register-password').value);
 

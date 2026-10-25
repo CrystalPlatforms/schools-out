@@ -110,7 +110,7 @@ export default {
     }
   },
   "loginButtons": {
-    "types": ["login", "register", "forgotPassword"],
+    "types": ["login", "register", "guest", "forgotPassword"],
     "login": {
       "text": "Login",
       "action": "postLogin",
@@ -121,6 +121,12 @@ export default {
       "text": "Register",
       "action": "renderRegisterScreen",
       "color": "#4CAF50",
+      "fontColor": "#FFFFFF"
+    },
+    "guest": {
+      "text": "Play as Guest",
+      "action": "postGuestLogin",
+      "color": "#9C27B0",
       "fontColor": "#FFFFFF"
     },
     "forgotPassword": {

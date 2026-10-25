@@ -38,6 +38,7 @@ class AuthService {
   }
 
   async loadUserProfile() {
+    if (this.isLocalGuest()) return this.userProfile;
     if (!this.user) throw new Error('No user logged in');
 
     const docRef = doc(db, 'users', this.user.uid);
@@ -56,13 +57,17 @@ class AuthService {
   async createUserProfile(email) {
     if (!this.user) throw new Error('No user logged in');
 
-    const username = email.split('@')[0]; // Default username from email
+    // Guest users are anonymous and have no email - generate a nickname instead
+    const isGuest = this.user.isAnonymous;
+    const username = isGuest
+      ? `Guest-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+      : email.split('@')[0]; // Default username from email
     const userData = {
       username,
       coins: 0,
       createdAt: serverTimestamp(),
       purchases: [],
-      email: email
+      email: isGuest ? null : email
     };
 
     await setDoc(doc(db, 'users', this.user.uid), userData);
@@ -114,6 +119,28 @@ class AuthService {
     }
   }
 
+  async signInAsGuest() {
+    // Local guest - no Firebase involved, profile lives only in this session
+    this.user = {
+      uid: 'local-guest',
+      email: null,
+      isAnonymous: true,
+      isLocalGuest: true
+    };
+    this.userProfile = {
+      username: 'Guest',
+      coins: 0,
+      createdAt: null,
+      purchases: [],
+      email: null
+    };
+    return this.user;
+  }
+
+  isLocalGuest() {
+    return !!this.user && this.user.isLocalGuest === true;
+  }
+
   async sendPasswordResetEmail(email) {
     try {
       await sendPasswordResetEmail(auth, email);
@@ -144,6 +171,12 @@ class AuthService {
 
   async updateUserProfile(updates) {
     if (!this.user) throw new Error('No user logged in');
+
+    // Local guest has no Firestore document - update the profile in memory only
+    if (this.isLocalGuest()) {
+      this.userProfile = { ...this.userProfile, ...updates };
+      return this.userProfile;
+    }
 
     const docRef = doc(db, 'users', this.user.uid);
     await setDoc(docRef, updates, { merge: true });
